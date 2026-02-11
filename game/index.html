@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAME THAI - ปริศนาภาษาไทยระดับตำนาน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: radial-gradient(circle at top, #1a0f05 0%, #000000 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+        .fancy-font {
+            font-family: 'Great Vibes', cursive;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .text-glow {
+            text-shadow: 0 0 15px rgba(251, 191, 36, 0.8);
+        }
+        .btn-gold {
+            background: linear-gradient(to right, #d97706, #f59e0b);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 20px rgba(217, 119, 6, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 35px rgba(245, 158, 11, 0.7);
+            filter: brightness(1.2);
+        }
+        .btn-gold::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+        @keyframes shine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        .input-dark {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s;
+        }
+        .input-dark:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+        }
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s;
+        }
+        .choice-btn:hover:not(:disabled) {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: #f59e0b;
+        }
+        .hidden { display: none; }
+        .admin-glow { border: 2px solid #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.5); }
+        
+        .level-card.locked { opacity: 0.5; filter: grayscale(1); pointer-events: none; }
+        .level-card.extreme { border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.02); }
+
+        /* --- Gender Selection UI --- */
+        .gender-option {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #gender-male.selected-male {
+            border-color: #00f2ff;
+            background: linear-gradient(145deg, rgba(0, 242, 255, 0.1), rgba(0, 102, 255, 0.2));
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.4);
+            transform: scale(1.05) translateY(-5px);
+        }
+        #gender-male.selected-male .gender-label { color: #00f2ff; text-shadow: 0 0 10px rgba(0, 242, 255, 0.5); }
+
+        #gender-female.selected-female {
+            border-color: #ff007a;
+            background: linear-gradient(145deg, rgba(255, 0, 122, 0.1), rgba(255, 107, 107, 0.2));
+            box-shadow: 0 0 30px rgba(255, 0, 122, 0.4);
+            transform: scale(1.05) translateY(-5px);
+        }
+        #gender-female.selected-female .gender-label { color: #ff007a; text-shadow: 0 0 10px rgba(255, 0, 122, 0.5); }
+
+        .gender-icon {
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: grayscale(0.5) opacity(0.7);
+        }
+        .selected-male .gender-icon, .selected-female .gender-icon {
+            filter: grayscale(0) opacity(1);
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center">
+
+    <div class="w-full max-w-2xl">
+        
+        <!-- Admin Panel -->
+        <div id="admin-panel" class="hidden fixed top-4 left-4 right-4 z-50 glass-card p-6 border-red-500/50 bg-black/95 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center mb-6 border-b border-red-500/30 pb-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🛡️</span>
+                    <div>
+                        <h3 class="text-red-500 font-bold leading-none uppercase tracking-tighter">Admin Core Console</h3>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Status: Active Service</p>
+                    </div>
+                </div>
+                <button onclick="closeAdmin()" class="bg-white/5 hover:bg-white/10 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 transition">✕</button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-red-500/5 border border-red-500/20 p-3 rounded-2xl">
+                    <p class="text-[10px] text-gray-400 uppercase">Target User</p>
+                    <p id="admin-target-user" class="font-bold text-white text-lg">-</p>
+                </div>
+                <div class="bg-red-500/5 border border-red-500/20 p-3 rounded-2xl">
+                    <p class="text-[10px] text-gray-400 uppercase">Current Coins</p>
+                    <p id="admin-target-coins" class="font-bold text-amber-500 text-lg">0</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <p class="text-xs font-bold text-red-400 mb-3 uppercase">Coin Management</p>
+                    <div class="flex gap-2">
+                        <input type="number" id="admin-coin-input" class="flex-1 input-dark px-4 py-2 rounded-xl text-sm" placeholder="Amount...">
+                        <button onclick="adminSetCoins()" class="bg-red-600 px-4 py-2 rounded-xl font-bold text-sm hover:brightness-110 transition">SET</button>
+                        <button onclick="adminAddCoins(1000)" class="bg-amber-600 px-4 py-2 rounded-xl font-bold text-sm hover:brightness-110 transition">+1K</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="adminUnlockAll()" class="bg-blue-600/20 border border-blue-600/50 py-3 rounded-xl text-xs font-bold hover:bg-blue-600/40 transition">UNLOCK ALL LEVELS (X2)</button>
+                    <button onclick="adminSkipQuestion()" class="bg-green-600/20 border border-green-600/50 py-3 rounded-xl text-xs font-bold hover:bg-green-600/40 transition">SKIP QUESTION</button>
+                </div>
+
+                <div class="pt-4 border-t border-white/5">
+                    <button onclick="adminResetAll()" class="w-full bg-gray-800 py-3 rounded-xl text-xs font-bold text-red-400 hover:bg-red-950/50 transition">FACTORY RESET (WIPE ALL)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Hero Screen -->
+        <div id="hero-screen" class="text-center py-12 flex flex-col items-center">
+            <div class="mb-4 cursor-pointer group" onclick="handleAdminTrigger()">
+                <div id="hero-icon" class="text-9xl mb-4 drop-shadow-[0_0_35px_rgba(251,191,36,0.6)] group-hover:drop-shadow-[0_0_50px_rgba(251,191,36,0.9)] transition-all duration-300">🎓</div>
+            </div>
+            
+            <div class="mb-8">
+                <p class="text-amber-500 font-bold tracking-[0.4em] text-[10px] mb-2 uppercase">Thai Wisdom Evolution</p>
+                <h1 class="fancy-font text-6xl md:text-8xl font-normal tracking-wider text-white mb-2">
+                    Thai Game <span class="text-amber-500">X</span> Fluke
+                </h1>
+                <div class="w-24 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto mt-4 rounded-full"></div>
+            </div>
+            
+            <div id="auth-buttons" class="flex flex-col gap-4 w-full max-w-sm mt-4">
+                <button onclick="showScreen('login-screen')" class="btn-gold py-5 rounded-full font-black text-xl tracking-wide">เข้าสู่ระบบ</button>
+                <button onclick="showScreen('register-screen')" class="bg-white/5 hover:bg-white/10 py-5 rounded-full font-bold text-lg transition border border-white/10">สมัครสมาชิก</button>
+            </div>
+
+            <div id="user-welcome" class="hidden mt-8 text-center animate-in fade-in duration-500">
+                <div class="flex flex-col items-center gap-3 mb-6">
+                    <div id="welcome-avatar-circle" class="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center text-5xl border-2 mb-2 shadow-2xl"></div>
+                    <p class="text-gray-400 text-lg">ยินดีต้อนรับกลับ, <span id="display-logged-name" class="text-amber-500 font-bold text-glow"></span></p>
+                </div>
+                <button onclick="showScreen('level-select')" class="btn-gold px-16 py-5 rounded-full font-black text-2xl mb-4">เริ่มการประลอง</button>
+                <button onclick="logout()" class="block w-full text-gray-600 text-xs hover:text-red-500 transition uppercase tracking-widest">Logout</button>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="login-screen" class="hidden glass-card p-10 max-w-md mx-auto">
+            <h2 class="text-3xl font-black mb-8 text-center text-amber-500 uppercase italic">Welcome Back</h2>
+            <div class="space-y-4 mb-6">
+                <input type="text" id="login-user" class="input-dark w-full px-6 py-4 rounded-2xl uppercase font-bold" placeholder="Username">
+                <input type="password" id="login-pass" class="input-dark w-full px-6 py-4 rounded-2xl" placeholder="Password">
+            </div>
+            <button onclick="processLogin()" class="btn-gold w-full py-4 rounded-2xl font-black text-lg mb-4">เข้าสู่ระบบ</button>
+            
+            <div class="border-t border-white/5 pt-4">
+                <p class="text-[10px] text-gray-600 text-center mb-3 uppercase tracking-widest">Quick Access</p>
+                <button onclick="quickLogin()" class="w-full py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-sm font-bold hover:bg-amber-500/20 transition">เข้าสู่ระบบด้วย Uนี้ (แชต)</button>
+            </div>
+
+            <button onclick="showScreen('hero-screen')" class="w-full mt-6 text-gray-500 text-xs hover:text-white transition">← ย้อนกลับ</button>
+        </div>
+
+        <!-- Register Screen -->
+        <div id="register-screen" class="hidden glass-card p-10 max-w-md mx-auto">
+            <h2 class="text-3xl font-black mb-4 text-center text-amber-500">สร้างตัวละคร</h2>
+            <div class="flex gap-4 mb-8">
+                <div onclick="selectGender('male')" id="gender-male" class="gender-option flex-1 p-6 rounded-[2rem] bg-white/5">
+                    <div class="gender-icon text-5xl mb-3 text-center">👦</div>
+                    <p class="gender-label text-sm font-bold text-center uppercase tracking-tighter">สายเท่ (Male)</p>
+                </div>
+                <div onclick="selectGender('female')" id="gender-female" class="gender-option flex-1 p-6 rounded-[2rem] bg-white/5">
+                    <div class="gender-icon text-5xl mb-3 text-center">👧</div>
+                    <p class="gender-label text-sm font-bold text-center uppercase tracking-tighter">สายสวย (Female)</p>
+                </div>
+            </div>
+            <input type="text" id="reg-name" class="input-dark w-full px-6 py-4 rounded-2xl mb-4" placeholder="ชื่อที่จะแสดงในเกม">
+            <input type="text" id="reg-user" class="input-dark w-full px-6 py-4 rounded-2xl mb-4" placeholder="ไอดีผู้ใช้">
+            <input type="password" id="reg-pass" class="input-dark w-full px-6 py-4 rounded-2xl mb-6" placeholder="รหัสผ่าน">
+            <button onclick="processRegister()" class="btn-gold w-full py-4 rounded-2xl font-black text-lg">เริ่มต้นตำนาน</button>
+            <button onclick="showScreen('hero-screen')" class="w-full mt-4 text-gray-500 text-xs hover:text-white transition">ยกเลิก</button>
+        </div>
+
+        <!-- Level Selection -->
+        <div id="level-select" class="hidden glass-card p-10 animate-in zoom-in-95 duration-300">
+            <h2 class="text-3xl font-black text-amber-500 mb-8 text-center uppercase tracking-tighter">เลือกด่านการประลอง</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="startLevel(0)" class="level-card p-6 rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-left flex justify-between items-center group">
+                    <div>
+                        <p class="text-green-500 font-bold text-[10px] uppercase tracking-widest">Rank: Apprentice</p>
+                        <h3 class="text-xl font-bold">บัณฑิตฝึกหัด (Easy)</h3>
+                        <p class="text-gray-500 text-sm">ปริศนาคำทายพื้นฐาน</p>
+                    </div>
+                    <span class="text-2xl group-hover:translate-x-2 transition">➡️</span>
+                </button>
+                <button id="lvl-btn-1" onclick="startLevel(1)" class="level-card locked p-6 rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-left flex justify-between items-center group">
+                    <div>
+                        <p class="text-amber-500 font-bold text-[10px] uppercase tracking-widest">Rank: Scholar</p>
+                        <h3 class="text-xl font-bold">นักปราชญ์เรืองนาม (Medium)</h3>
+                        <p class="text-gray-500 text-sm">สำนวนไทยและราชาศัพท์</p>
+                    </div>
+                    <span id="lock-icon-1" class="text-2xl">🔒</span>
+                </button>
+                <button id="lvl-btn-2" onclick="startLevel(2)" class="level-card locked p-6 rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-left flex justify-between items-center group">
+                    <div>
+                        <p class="text-blue-500 font-bold text-[10px] uppercase tracking-widest">Rank: Sage</p>
+                        <h3 class="text-xl font-bold">มหาปราชญ์ไร้พ่าย (Hard)</h3>
+                        <p class="text-gray-500 text-sm">วรรณคดีชั้นสูงและคำโบราณ</p>
+                    </div>
+                    <span id="lock-icon-2" class="text-2xl">🔒</span>
+                </button>
+                <!-- NEW LEVEL: X2 DIFFICULTY -->
+                <button id="lvl-btn-3" onclick="startLevel(3)" class="level-card locked extreme p-6 rounded-3xl bg-red-900/10 border border-red-500/30 hover:bg-red-900/20 transition text-left flex justify-between items-center group">
+                    <div>
+                        <p class="text-red-500 font-bold text-[10px] uppercase tracking-widest animate-pulse">Rank: Legend (ยาก X2)</p>
+                        <h3 class="text-xl font-black text-red-500">จอมราชันย์ภาษาไทย (Extreme)</h3>
+                        <p class="text-gray-500 text-sm">คำศัพท์มรดกโลกและปริศนาซ่อนเงื่อน</p>
+                    </div>
+                    <span id="lock-icon-3" class="text-2xl text-red-500">💀</span>
+                </button>
+            </div>
+            <button onclick="showScreen('hero-screen')" class="w-full mt-8 text-gray-500 hover:text-white transition uppercase tracking-widest text-xs">Back to Main Menu</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden">
+            <div class="flex items-center justify-between mb-4 bg-white/5 p-4 rounded-3xl border border-white/10">
+                <div class="flex gap-4 items-center">
+                    <div id="player-avatar-hud" class="w-12 h-12 flex items-center justify-center rounded-full bg-white/5 border-2 text-2xl shadow-lg"></div>
+                    <div class="flex flex-col">
+                        <span id="player-name-hud" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">PLAYER</span>
+                        <span class="text-amber-500 font-black">💰 <span id="coin-display">0</span></span>
+                    </div>
+                </div>
+                <div id="level-indicator" class="text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter">LEVEL 1</div>
+            </div>
+
+            <div class="glass-card p-8 min-h-[500px] flex flex-col justify-between" id="game-card-container">
+                <div id="question-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <span id="category-badge" class="bg-amber-500/20 text-amber-500 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">CATEGORY</span>
+                        <span class="text-[10px] text-gray-500 font-bold">QUESTION <span id="current-question-num">1</span>/5</span>
+                    </div>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold mb-10 leading-snug text-white/90">...</h2>
+                    <div id="choices-container" class="grid grid-cols-1 gap-3"></div>
+                </div>
+
+                <div id="result-message" class="hidden text-center py-10 animate-in zoom-in-90 duration-300">
+                    <div id="result-icon" class="text-8xl mb-4 drop-shadow-2xl"></div>
+                    <p id="result-text" class="text-3xl font-black mb-8 uppercase tracking-tighter"></p>
+                    <button onclick="nextQuestion()" class="btn-gold w-full py-4 rounded-2xl font-black text-xl italic">NEXT PHASE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Card -->
+        <div id="final-card" class="hidden glass-card p-12 text-center animate-in slide-in-from-bottom-10 duration-500">
+            <div id="final-avatar" class="w-28 h-28 rounded-full bg-white/5 mx-auto mb-6 flex items-center justify-center text-6xl border-4 shadow-2xl"></div>
+            <h2 id="final-status-text" class="text-4xl font-black mb-4 uppercase tracking-tighter italic">Challenge Completed</h2>
+            <div class="bg-white/5 p-8 rounded-[2.5rem] mb-8 border border-white/5">
+                <p class="text-[10px] text-gray-400 mb-2 uppercase tracking-[0.3em]">Total Score Earned</p>
+                <p id="final-score" class="text-7xl font-black text-amber-500 text-glow">0</p>
+            </div>
+            <button onclick="goToLevelSelect()" class="btn-gold w-full py-5 rounded-3xl font-black text-xl italic">Back to Selection</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Questions Database ---
+        const levelData = [
+            {
+                name: "EASY", questions: [
+                    { category: "ปริศนาคำทาย", question: "อะไรเอ่ย สี่ตีนเดินมา หลังคามุงสังกะสี?", choices: ["หมา", "เต่า", "แมว", "บ้าน"], answer: 1 },
+                    { category: "คำลักษณนาม", question: "ข้อใดคือคำลักษณนามของ 'ดินสอ'?", choices: ["เล่ม", "อัน", "แท่ง", "กะจุก"], answer: 2 },
+                    { category: "ปริศนา", question: "อะไรเอ่ย กลางวันมีหนึ่ง กลางคืนมีเป็นล้าน?", choices: ["คน", "ดาว", "ยุง", "ไฟ"], answer: 1 },
+                    { category: "ภาษาไทย", question: "พยัญชนะไทยมีกี่รูป?", choices: ["42", "44", "46", "32"], answer: 1 },
+                    { category: "ปริศนา", question: "อะไรเอ่ย ยิ่งตัดยิ่งยาว?", choices: ["ไม้", "ผม", "ถนน", "เล็บ"], answer: 2 }
+                ]
+            },
+            {
+                name: "MEDIUM", questions: [
+                    { category: "สำนวนไทย", question: "'กบเลือกนาย' ให้บทเรียนในเรื่องใด?", choices: ["ความซื่อสัตย์", "ความขยัน", "ความพอใจในสิ่งที่ตนมี", "ความกตัญญู"], answer: 2 },
+                    { category: "ราชาศัพท์", question: "พระปราง หมายถึงส่วนใด?", choices: ["จมูก", "แก้ม", "หน้าผาก", "คิ้ว"], answer: 1 },
+                    { category: "สำนวนไทย", question: "สำนวนใดหมายถึง 'ทำผิดแล้วพยายามปกปิด'?", choices: ["วัวหายล้อมคอก", "ช้างตายทั้งตัวเอาใบบัวปิด", "น้ำลดตอผุด", "กวนน้ำให้ขุ่น"], answer: 1 },
+                    { category: "ราชาศัพท์", question: "พระมัสสุ หมายถึงส่วนใด?", choices: ["ผม", "หนวด", "หู", "ตา"], answer: 1 },
+                    { category: "สำนวนไทย", question: "'เข็นครกขึ้นภูเขา' หมายถึงพฤติกรรมใด?", choices: ["ทำของหาย", "ทำงานที่ยากเกินความสามารถ", "ทำอาหาร", "คนขยันเกินเหตุ"], answer: 1 }
+                ]
+            },
+            {
+                name: "HARD", questions: [
+                    { category: "วรรณคดี", question: "ตัวละครใดในรามเกียรติ์เป็นผู้สอนศิลปวิทยาให้แก่พระรามและพระลักษมณ์?", choices: ["ฤๅษีวสิษฐ์", "ฤๅษีสระพัง", "ฤๅษีโคบุตร", "พิเภก"], answer: 0 },
+                    { category: "คำโบราณ", question: "คำว่า 'ชลธี' มีความหมายกว้างขวางถึงข้อใด?", choices: ["แม่น้ำขนาดเล็ก", "ห้วยหนอง", "ทะเลหรือมหาสมุทร", "น้ำฝน"], answer: 2 },
+                    { category: "วรรณคดี", question: "อาวุธคู่กายของ 'ทศกัณฐ์' ที่รบกับพระรามเป็นหลักคืออะไร?", choices: ["คันศรชยพฤกษ์", "ศรพรหมาสตร์", "ศรอัคนิวาต", "ศรศิลป์"], answer: 1 },
+                    { category: "คำศัพท์ยาก", question: "คำว่า 'พนาลี' หมายถึงข้อใด?", choices: ["ท้องฟ้า", "ป่าไม้", "แม่น้ำ", "ถ้ำ"], answer: 1 },
+                    { category: "วรรณคดี", question: "นางเอกในเรื่อง 'ขุนช้างขุนแผน' มีชื่อว่าอะไร?", choices: ["นางผีเสื้อสมุทร", "นางวันทอง", "นางมณีเมขลา", "นางรจนา"], answer: 1 }
+                ]
+            },
+            {
+                name: "EXTREME (X2)", questions: [
+                    { category: "คำไวพจน์", question: "ข้อใดคือคำไวพจน์ของ 'ดวงอาทิตย์' ที่ถูกต้องทั้งหมด?", choices: ["ทิพากร, รพี, สุริยา", "คงคา, ธารา, ชล", "สิขี, ปาวก, เพลิง", "พสุธา, ปฐพี, ธรณี"], answer: 0 },
+                    { category: "ปริศนาธรรม", question: "อะไรเอ่ย 'คนกินไม่ได้อยู่ คนอยู่ไม่ได้กิน'?", choices: ["โรงเรียน", "โลงศพ", "คุก", "วัด"], answer: 1 },
+                    { category: "วรรณคดีระดับสูง", question: "ในวรรณคดีเรื่อง 'อิเหนา' ตัวละคร 'ระตูจรกา' มีลักษณะเด่นในด้านใด?", choices: ["รูปงามนามเพราะ", "รูปชั่วตัวดำ", "รบเก่งกาจ", "มีมนต์วิเศษ"], answer: 1 },
+                    { category: "สำนวนมรดก", question: "สำนวน 'ตำน้ำพริกละลายแม่น้ำ' สะท้อนถึงการกระทำในข้อใด?", choices: ["ความประหยัด", "การลงทุนที่ไม่คุ้มค่า", "ความขยันขันแข็ง", "การทำลายธรรมชาติ"], answer: 1 },
+                    { category: "พจนานุกรมชั้นสูง", question: "คำว่า 'อนรรฆ' (อะ-นัก) มีความหมายตรงกับข้อใด?", choices: ["ไม่มีความหมาย", "หาค่ามิได้", "น่ารังเกียจ", "ยากจนข้นแค้น"], answer: 1 }
+                ]
+            }
+        ];
+
+        let currentUser = null;
+        let selectedGender = null;
+        let currentLevel = 0;
+        let currentQIndex = 0;
+        let totalScore = 0;
+        let adminClicks = 0;
+
+        function selectGender(gender) {
+            selectedGender = gender;
+            document.getElementById('gender-male').classList.toggle('selected-male', gender === 'male');
+            document.getElementById('gender-female').classList.toggle('selected-female', gender === 'female');
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('body > div > div').forEach(d => d.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'hero-screen' && currentUser) {
+                document.getElementById('auth-buttons').classList.add('hidden');
+                document.getElementById('user-welcome').classList.remove('hidden');
+                document.getElementById('display-logged-name').innerText = currentUser.name;
+                const av = document.getElementById('welcome-avatar-circle');
+                av.innerText = currentUser.gender === 'male' ? '👦' : '👧';
+                av.style.borderColor = currentUser.gender === 'male' ? '#00f2ff' : '#ff007a';
+            } else if (id === 'level-select') updateLevelSelection();
+            updateAdminHUD();
+        }
+
+        // --- Auth Functions ---
+        function processLogin() {
+            const u = document.getElementById('login-user').value.toLowerCase().trim();
+            const p = document.getElementById('login-pass').value;
+
+            // --- Special Admin Login Check ---
+            if (u === "admin" && p === "FLUKE1234") {
+                currentUser = { 
+                    name: "SUPER ADMIN FLUKE", 
+                    user: "admin", 
+                    pass: "FLUKE1234", 
+                    gender: "male", 
+                    coins: 99999, 
+                    unlockedLevels: [0, 1, 2, 3], 
+                    items: {hint:99, double:99} 
+                };
+                localStorage.setItem(`user_admin`, JSON.stringify(currentUser));
+                showScreen('hero-screen');
+                return;
+            }
+
+            const stored = localStorage.getItem(`user_${u}`);
+            if (stored) {
+                const data = JSON.parse(stored);
+                if (data.pass === p) { currentUser = data; showScreen('hero-screen'); return; }
+            }
+            alert("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+        }
+
+        function quickLogin() {
+            const chatUserKey = "user_chat";
+            let stored = localStorage.getItem(chatUserKey);
+            if (!stored) {
+                const chatAccount = { name: "FLUKE แชตผู้เป็นตำนาน", user: "chat", pass: "1234", gender: "male", coins: 500, unlockedLevels: [0, 1], items: {hint:5, double:2} };
+                localStorage.setItem(chatUserKey, JSON.stringify(chatAccount));
+                stored = JSON.stringify(chatAccount);
+            }
+            currentUser = JSON.parse(stored);
+            showScreen('hero-screen');
+        }
+
+        function processRegister() {
+            const n = document.getElementById('reg-name').value;
+            const u = document.getElementById('reg-user').value.toLowerCase().trim();
+            const p = document.getElementById('reg-pass').value;
+            if (!selectedGender) return alert("กรุณาเลือกเพศก่อน!");
+            if (!n || !u || !p) return alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+            const data = { name: n, user: u, pass: p, gender: selectedGender, coins: 0, unlockedLevels: [0], items: {hint:0, double:0} };
+            localStorage.setItem(`user_${u}`, JSON.stringify(data));
+            alert("สมัครสมาชิกสำเร็จ!");
+            showScreen('login-screen');
+        }
+
+        function logout() { currentUser = null; showScreen('hero-screen'); document.getElementById('auth-buttons').classList.remove('hidden'); document.getElementById('user-welcome').classList.add('hidden'); }
+
+        // --- Gameplay Functions ---
+        function updateLevelSelection() {
+            const unlocked = currentUser.unlockedLevels || [0];
+            [1, 2, 3].forEach(lv => {
+                const btn = document.getElementById(`lvl-btn-${lv}`);
+                const icon = document.getElementById(`lock-icon-${lv}`);
+                if (unlocked.includes(lv)) { 
+                    btn.classList.remove('locked'); 
+                    icon.innerText = lv === 3 ? "💀" : "➡️"; 
+                }
+                else { 
+                    btn.classList.add('locked'); 
+                    icon.innerText = "🔒"; 
+                }
+            });
+        }
+
+        function startLevel(lvIndex) {
+            currentLevel = lvIndex;
+            currentQIndex = 0;
+            totalScore = 0;
+            showScreen('game-screen');
+            const hudAvatar = document.getElementById('player-avatar-hud');
+            hudAvatar.innerText = currentUser.gender === 'male' ? '👦' : '👧';
+            hudAvatar.style.borderColor = currentUser.gender === 'male' ? '#00f2ff' : '#ff007a';
+            document.getElementById('player-name-hud').innerText = currentUser.name;
+            
+            // X2 Difficulty Visuals
+            const card = document.getElementById('game-card-container');
+            if (lvIndex === 3) {
+                card.classList.add('border-red-500/50');
+                card.style.background = "rgba(100, 0, 0, 0.1)";
+            } else {
+                card.classList.remove('border-red-500/50');
+                card.style.background = "";
+            }
+            
+            renderQuestion();
+            updateUI();
+        }
+
+        function renderQuestion() {
+            const q = levelData[currentLevel].questions[currentQIndex];
+            const indicator = document.getElementById('level-indicator');
+            indicator.innerText = levelData[currentLevel].name;
+            
+            const levelColors = ['bg-green-500/20 text-green-500', 'bg-amber-500/20 text-amber-500', 'bg-blue-500/20 text-blue-500', 'bg-red-500/20 text-red-500'];
+            indicator.className = `text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter ${levelColors[currentLevel]}`;
+            
+            document.getElementById('current-question-num').innerText = currentQIndex + 1;
+            document.getElementById('category-badge').innerText = q.category;
+            document.getElementById('question-text').innerText = q.question;
+            document.getElementById('question-content').classList.remove('hidden');
+            document.getElementById('result-message').classList.add('hidden');
+            
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn w-full text-left p-5 rounded-2xl font-semibold flex items-center";
+                btn.innerHTML = `<span class="bg-amber-500 text-black w-8 h-8 rounded-lg flex items-center justify-center mr-4 text-xs font-black shadow-lg">${index + 1}</span> ${choice}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx, btn) {
+            const q = levelData[currentLevel].questions[currentQIndex];
+            const isCorrect = idx === q.answer;
+            const coinReward = currentLevel === 3 ? 50 : 10; // X2 Difficulty gives more coins
+            const scoreReward = currentLevel === 3 ? 40 : 20;
+
+            document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+            if (isCorrect) {
+                btn.style.borderColor = "#10b981"; btn.style.backgroundColor = "rgba(16, 185, 129, 0.1)"; btn.classList.add('shadow-[0_0_20px_rgba(16,185,129,0.3)]');
+                totalScore += scoreReward; currentUser.coins += coinReward;
+                showFeedback(true, `ถูกต้อง! +${scoreReward} PTS`);
+            } else {
+                btn.style.borderColor = "#ef4444"; btn.style.backgroundColor = "rgba(239, 68, 68, 0.1)";
+                document.querySelectorAll('.choice-btn')[q.answer].style.borderColor = "#10b981";
+                showFeedback(false, "ผิดนิดเดียว! สู้ต่อ");
+            }
+            updateUI();
+        }
+
+        function showFeedback(correct, text) {
+            setTimeout(() => {
+                document.getElementById('question-content').classList.add('hidden');
+                document.getElementById('result-message').classList.remove('hidden');
+                document.getElementById('result-icon').innerText = correct ? (currentLevel === 3 ? "👑" : "🏆") : "💠";
+                document.getElementById('result-text').innerText = text;
+            }, 500);
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            if (currentQIndex < 5) renderQuestion();
+            else showFinal();
+        }
+
+        function showFinal() {
+            showScreen('final-card');
+            document.getElementById('final-score').innerText = totalScore;
+            const finAv = document.getElementById('final-avatar');
+            finAv.innerText = currentUser.gender === 'male' ? '👦' : '👧';
+            finAv.style.borderColor = currentUser.gender === 'male' ? '#00f2ff' : '#ff007a';
+            
+            const passScore = currentLevel === 3 ? 150 : 60; // Higher requirement for legend
+            if (totalScore >= passScore && currentLevel < 3) {
+                if (!currentUser.unlockedLevels.includes(currentLevel + 1)) currentUser.unlockedLevels.push(currentLevel + 1);
+            }
+            saveUser();
+        }
+
+        function goToLevelSelect() { showScreen('level-select'); }
+        function updateUI() { if (currentUser) { document.getElementById('coin-display').innerText = currentUser.coins; updateAdminHUD(); } }
+        function saveUser() { if(currentUser) localStorage.setItem(`user_${currentUser.user}`, JSON.stringify(currentUser)); }
+
+        // --- Admin Console Logic ---
+        function handleAdminTrigger() {
+            adminClicks++;
+            const icon = document.getElementById('hero-icon');
+            icon.style.transform = `scale(${1 + (adminClicks * 0.1)})`;
+            if (adminClicks >= 5) {
+                if (prompt("ENTER ADMIN KEY (1234):") === "1234") {
+                    document.getElementById('admin-panel').classList.remove('hidden');
+                    icon.classList.add('admin-glow');
+                }
+                adminClicks = 0;
+                icon.style.transform = '';
+            }
+        }
+        function closeAdmin() { document.getElementById('admin-panel').classList.add('hidden'); }
+        function updateAdminHUD() {
+            if (currentUser) {
+                document.getElementById('admin-target-user').innerText = currentUser.name;
+                document.getElementById('admin-target-coins').innerText = currentUser.coins;
+            }
+        }
+        function adminSetCoins() {
+            const val = parseInt(document.getElementById('admin-coin-input').value);
+            if (!isNaN(val) && currentUser) { currentUser.coins = val; updateUI(); saveUser(); }
+        }
+        function adminAddCoins(amt) { if(currentUser) { currentUser.coins += amt; updateUI(); saveUser(); } }
+        function adminUnlockAll() { if(currentUser) { currentUser.unlockedLevels = [0,1,2,3]; saveUser(); updateLevelSelection(); alert("Unlock Success (All Levels + X2)!"); } }
+        function adminSkipQuestion() { if (!document.getElementById('game-screen').classList.contains('hidden')) nextQuestion(); }
+        function adminResetAll() { if (confirm("Wipe all data?")) { localStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
